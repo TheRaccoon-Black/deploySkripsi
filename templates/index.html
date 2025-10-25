@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detektor Phishing URL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .tab-button.active {
+            @apply border-blue-500 text-blue-600;
+        }
+        .tab-button {
+            @apply border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 flex items-center justify-center min-h-screen transition-colors duration-300 py-8">
+
+    <div class="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden">
+            
+            <div class="border-b border-gray-200 dark:border-gray-700">
+                <nav class="-mb-px flex space-x-1" aria-label="Tabs">
+                    <button id="tab-detector" data-target="content-detector" class="tab-button active w-1/3 py-4 px-1 text-center border-b-2 font-medium text-sm transition-colors text-white">
+                        Detektor
+                    </button>
+                    <button id="tab-about" data-target="content-about" class="tab-button w-1/3 py-4 px-1 text-center border-b-2 font-medium text-sm transition-colors text-white">
+                        Tentang
+                    </button>
+                    <button id="tab-tips" data-target="content-tips" class="tab-button w-1/3 py-4 px-1 text-center border-b-2 font-medium text-sm transition-colors text-white">
+                        Tips Keamanan
+                    </button>
+                </nav>
+            </div>
+
+            <div id="content-detector" class="tab-content">
+                <div class="p-6 sm:p-8">
+                    <div class="text-center">
+                        <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 dark:text-white">Detektor Phishing URL</h1>
+                        <p class="mt-2 text-gray-600 dark:text-gray-400">Analisis URL untuk mendeteksi potensi ancaman phishing.</p>
+                    </div>
+
+                    <form action="/" method="POST" id="url-form" class="mt-8 space-y-4">
+                        <div>
+                            <label for="url" class="sr-only">Masukkan URL</label>
+                            <input type="text" name="url" id="url" required
+                                   class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border-2 border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-4 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                                   placeholder="Contoh: https://example.com"
+                                   value="{{ url_tested if url_tested }}"> <!-- Menambahkan value untuk repopulate -->
+                        </div>
+                        <button type="submit" id="submit-button"
+                                class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-opacity-50 transition-transform transform hover:scale-105 disabled:opacity-50 disabled:cursor-wait">
+                            Analisis Sekarang
+                        </button>
+                    </form>
+                    
+                    <div id="loading-message" class="hidden text-center text-blue-600 dark:text-blue-400 mt-4 font-medium">
+                        <svg class="animate-spin h-5 w-5 inline-block mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Menganalisis... Ini mungkin memakan waktu beberapa detik...
+                    </div>
+                </div>
+
+                {% if prediction_result %}
+                <div class="border-t-2 border-gray-200 dark:border-gray-700 px-6 sm:px-8 py-6">
+                    <h2 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">Hasil Analisis:</h2>
+                    
+                    <div class="p-5 rounded-xl mb-6
+                        {% if 'Legitimate' in prediction_result %}
+                            bg-green-100 dark:bg-green-900/50 border border-green-300 dark:border-green-700
+                        {% else %}
+                            bg-red-100 dark:bg-red-900/50 border border-red-300 dark:border-red-700
+                        {% endif %}
+                    ">
+                        <p class="text-sm text-gray-500 dark:text-gray-400 break-all mb-2">URL diuji: <span class="font-medium text-gray-700 dark:text-gray-300">{{ url_tested }}</span></p>
+                        <div class="flex items-center justify-between">
+                             <p class="text-2xl font-bold 
+                                {% if 'Legitimate' in prediction_result %}
+                                    text-green-600 dark:text-green-400
+                                {% else %}
+                                    text-red-600 dark:text-red-400
+                                {% endif %}
+                             ">
+                                 {{ prediction_result }}
+                             </p>
+                             <span class="text-sm font-medium text-gray-600 dark:text-gray-300 px-3 py-1 rounded-full
+                                {% if 'Legitimate' in prediction_result %}
+                                    bg-green-200 dark:bg-green-800
+                                {% else %}
+                                    bg-red-200 dark:bg-red-800
+                                {% endif %}
+                             ">
+                                 Keyakinan: {{ prediction_confidence }}%
+                             </span>
+                        </div>
+                        <!-- Penjelasan Hasil (BARU) -->
+                        <p class="mt-3 text-sm {% if 'Legitimate' in prediction_result %}text-green-700 dark:text-green-300{% else %}text-red-700 dark:text-red-300{% endif %}">
+                            {% if 'Legitimate' in prediction_result %}
+                                URL ini tampaknya aman berdasarkan analisis fitur. Namun, tetaplah waspada.
+                            {% else %}
+                                URL ini menunjukkan karakteristik yang umum ditemukan pada situs phishing. Sebaiknya hindari.
+                            {% endif %}
+                        </p>
+                    </div>
+                    
+                    <!-- Detail Fitur yang Diekstrak (BARU) 
+                         CATATAN: Ini mengharuskan app.py Anda mengirimkan 'features_dict' ke template -->
+                    {% if features_dict %}
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-3">Detail Fitur yang Diekstrak:</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                            {% for feature, value in features_dict.items() %}
+                            <div class="flex justify-between p-2 bg-gray-50 dark:bg-gray-700 rounded-lg shadow-sm">
+                                <span class="font-medium text-gray-700 dark:text-gray-300 break-all">{{ feature }}</span>
+                                <span class="font-mono text-gray-900 dark:text-white ml-4">
+                                    {% if feature == 'time_domain_activation' and value == -1 %}
+                                        <span class="text-yellow-600 dark:text-yellow-400" title="Gagal mengambil data WHOIS">N/A</span>
+                                    {% else %}
+                                        {{ value }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                </div>
+                {% endif %}
+
+                <!-- Pesan Error -->
+                {% if error_message %}
+                <div class="border-t-2 border-gray-200 dark:border-gray-700 px-6 sm:px-8 py-6">
+                     <div class="p-4 rounded-xl bg-yellow-100 dark:bg-yellow-900/50 border border-yellow-300 dark:border-yellow-600">
+                         <p class="font-medium text-yellow-800 dark:text-yellow-300">{{ error_message }}</p>
+                     </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Konten Tab: Tentang (BARU) -->
+            <div id="content-about" class="tab-content hidden">
+                <div class="p-6 sm:p-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 dark:text-white mb-6">Tentang Proyek Ini</h1>
+                    
+                    <div class="space-y-4 text-gray-700 dark:text-gray-300 prose prose-lg dark:prose-invert max-w-none">
+                        <p>
+                            Selamat datang di Detektor Phishing URL. Aplikasi web ini dibuat sebagai bagian dari proyek skripsi untuk mendemonstrasikan penerapan *machine learning* dalam mendeteksi situs web phishing.
+                        </p>
+                        
+                        <h2 class="text-xl font-semibold text-gray-800 dark:text-white pt-4">Teknologi yang Digunakan</h2>
+                        <ul class="list-disc list-inside space-y-2">
+                            <li><strong>Backend:</strong> Flask (Python)</li>
+                            <li><strong>Machine Learning:</strong> Scikit-learn (menggunakan model yang telah dilatih sebelumnya)</li>
+                            <li><strong>Ekstraksi Fitur:</strong> Pandas, NumPy, WHOIS (untuk umur domain)</li>
+                            <li><strong>Frontend:</strong> HTML, Tailwind CSS, dan Jinja2 (untuk templating)</li>
+                        </ul>
+            
+                        <h2 class="text-xl font-semibold text-gray-800 dark:text-white pt-4">Bagaimana Cara Kerjanya?</h2>
+                        <p>
+                            Ketika Anda memasukkan URL, aplikasi ini akan mengekstrak serangkaian fitur dari URL tersebut. Fitur-fitur ini mencakup panjang URL, jumlah karakter khusus (seperti '.', '-', '/'), umur domain (melalui WHOIS), dan banyak lagi.
+                        </p>
+                        <p>
+                            Fitur-fitur yang telah diekstrak ini kemudian di-scaling dan dimasukkan ke dalam model *machine learning* yang telah dilatih pada dataset berisi ribuan URL phishing dan URL sah. Model tersebut kemudian memberikan prediksi apakah URL yang Anda masukkan "Phishing" atau "Legitimate" (Sah), beserta tingkat keyakinannya.
+                        </p>
+            
+                        <h2 class="text-xl font-semibold text-gray-800 dark:text-white pt-4">Disclaimer</h2>
+                        <div class="p-4 rounded-xl bg-yellow-100 dark:bg-yellow-900/50 border border-yellow-300 dark:border-yellow-600 not-prose">
+                             <p class="font-medium text-yellow-800 dark:text-yellow-300">
+                                Alat ini adalah untuk tujuan pendidikan dan demonstrasi. Akurasi prediksi tidak dijamin 100%. Selalu gunakan penilaian terbaik Anda dan jangan pernah memasukkan informasi sensitif di situs web yang Anda curigai.
+                             </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="content-tips" class="tab-content hidden">
+                <div class="p-6 sm:p-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 dark:text-white mb-6">Tips Menghindari Phishing</h1>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">Selain menggunakan alat otomatis, cara terbaik untuk menghindari phishing adalah dengan mengenali tanda-tandanya. Berikut adalah beberapa tips keamanan penting:</p>
+            
+                    <div class="space-y-6">
+                        <div class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-red-100 dark:bg-red-900 rounded-full">
+                                <svg class="w-6 h-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Periksa Ejaan Domain</h3>
+                                <p class="text-gray-700 dark:text-gray-300">
+                                    Pelaku phishing sering menggunakan ejaan yang sedikit salah dari situs terkenal (misalnya, `g00gle.com` bukan `google.com` atau `klikbca.co` bukan `klikbca.com`). Selalu periksa ejaan alamat web dengan teliti.
+                                </p>
+                            </div>
+                        </div>
+            
+                        <div class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-green-100 dark:bg-green-900 rounded-full">
+                                <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Cari HTTPS dan Ikon Gembok</h3>
+                                <p class="text-gray-700 dark:text-gray-300">
+                                    Situs web yang sah, terutama yang menangani informasi sensitif (seperti perbankan atau e-commerce), harus menggunakan `https://` (bukan `http://`) dan menampilkan ikon gembok di bilah alamat. Namun, jangan hanya mengandalkan ini, karena pelaku phishing kini juga bisa mendapatkan sertifikat SSL.
+                                </p>
+                            </div>
+                        </div>
+            
+                        <div class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-yellow-100 dark:bg-yellow-900 rounded-full">
+                                <svg class="w-6 h-6 text-yellow-600 dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Waspada Tekanan dan Urgensi</h3>
+                                <p class="text-gray-700 dark:text-gray-300">
+                                    Email atau pesan phishing sering kali menciptakan rasa urgensi, seperti "Akun Anda akan diblokir dalam 24 jam" atau "Anda memenangkan hadiah, klaim sekarang!". Ini adalah taktik untuk membuat Anda panik dan bertindak tanpa berpikir.
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-blue-100 dark:bg-blue-900 rounded-full">
+                                <svg class="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Jangan Klik Link dari Email/Pesan Asing</h3>
+                                <p class="text-gray-700 dark:text-gray-300">
+                                    Jika Anda menerima email dari bank atau layanan lain, jangan klik link di dalamnya. Alih-alih, ketikkan alamat web resmi layanan tersebut secara manual di browser Anda atau gunakan bookmark yang sudah Anda simpan.
+                                </p>
+                            </div>
+                        </div>
+            
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <p class="text-center text-sm text-gray-500 dark:text-gray-400 mt-6">website ini dibuat untuk kebutuhan skripsi
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('url-form').addEventListener('submit', function(e) {
+            const urlInput = document.getElementById('url');
+            if (urlInput.value.trim() !== '') {
+                document.getElementById('submit-button').disabled = true;
+                document.getElementById('submit-button').innerHTML = 'Menganalisis...'; // Mengubah teks tombol
+                document.getElementById('loading-message').classList.remove('hidden');
+            }
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.add('hidden'));
+
+                    this.classList.add('active');
+                    const targetContent = document.getElementById(this.dataset.target);
+                    if (targetContent) {
+                        targetContent.classList.remove('hidden');
+                    }
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
+
